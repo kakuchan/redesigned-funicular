@@ -20,3 +20,4 @@ branch: claude/project-thread-4tpw9r
 - 2026-11-27: 作成
 - 2026-11-27: `supabase/migrations/20261127130000_tags_items.sql` を追加。tags / items、RLS、列単位の update 権限、拾った人用の `get_tag_public()`（security definer）。
   pgTAP のテスト 24 件（`supabase/tests/database/tags_items.test.sql`、`npm run test:db`）が通ることを確認。型は `npm run db:types` で生成。PR でレビュー待ち。
+- 2026-11-29: PR #3 で main にマージ済み（squash）。

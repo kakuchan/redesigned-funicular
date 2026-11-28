@@ -24,3 +24,4 @@ branch: claude/project-thread-4tpw9r
 - 2026-11-27: `src/app/t/[id]`（未登録／有効／停止／見つからない）、`src/lib/tags/public.ts`（RPC の結果を正しい型に直す）、登録画面の仮ページ `/register/[id]`。
   `/t/*` と `/register/*` に noindex と Referrer-Policy: no-referrer。`supabase/seed.sql` に E2E 用データ。
   単体テスト 7 件、E2E 7 件（ローカル Supabase がないときは飛ばす）が通ることを確認。PR でレビュー待ち。
+- 2026-11-29: PR #5 で main にマージ済み（squash）。
