@@ -20,3 +20,4 @@ branch: claude/project-thread-4tpw9r
 
 ## メモ・作業ログ
 - 2026-11-27: 実装。本番に出すにはドメイン・Supabase 本番・メール送信・公開先の用意が必要（docs/deploy.md の 0.）。
+- 2026-11-29: PR #9 で main にマージ済み（squash）。

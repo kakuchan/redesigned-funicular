@@ -22,3 +22,4 @@ branch: claude/project-thread-4tpw9r
 ## メモ・作業ログ
 - 2026-11-27: 実装。conversations / messages、finder_* 関数（service_role 専用）、owner_reply / owner_close_conversation、通知メール（Resend / Mailpit / ログ）。
   写真は M5 で位置情報の削除と一緒に入れる。
+- 2026-11-29: PR #7 で main にマージ済み（squash）。

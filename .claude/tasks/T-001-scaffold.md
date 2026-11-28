@@ -22,3 +22,4 @@ branch: claude/project-thread-4tpw9r
 - 2026-11-27: 作成
 - 2026-11-27: 雛形を作成。Next.js 16.4（App Router, TS strict, src/）、Vitest、Playwright（Pixel 7 表示）、Supabase CLI（devDependency、設定は `supabase/config.jsonc`）。
   lint / typecheck / test / build / E2E が通ることと、ローカルで `supabase start` が起動することを確認。PR でレビュー待ち。
+- 2026-11-29: PR #2 で main にマージ済み（squash）。

@@ -22,3 +22,4 @@ branch: claude/project-thread-4tpw9r
 
 ## メモ・作業ログ
 - 2026-11-27: 実装。E2E で「日本語を含むパスのファイルは setInputFiles で選べない」ことが分かったので、テスト用の写真は一時フォルダに置く。
+- 2026-11-29: PR #8 で main にマージ済み（squash）。

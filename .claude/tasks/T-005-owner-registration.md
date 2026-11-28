@@ -22,3 +22,4 @@ branch: claude/project-thread-4tpw9r
 ## メモ・作業ログ
 - 2026-11-27: 実装。`register_tag()` / `release_tag()`、`items.paused`、確認コードのメール文面（`supabase/templates/login_code.html`）、`src/proxy.ts`（セッション更新）。
   DB テスト 42 件、単体 50 件、E2E 15 件が通ることを確認。通知先の選択（LINE・Web プッシュ）は MVP 後。
+- 2026-11-29: PR #6 で main にマージ済み（squash）。

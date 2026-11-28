@@ -22,3 +22,4 @@ branch: claude/project-thread-4tpw9r
 - 2026-11-27: `scripts/issue-tags.ts`（`npm run tags:issue`）を追加。ID は見間違えやすい文字を除いた 57 文字 × 16 桁（約 93 ビット）、`crypto.getRandomValues` と棄却法で偏りなし。
   DB 登録は service_role で upsert（重複は作り直し）。CSV は id,url,lot だけ。出力先は既定で `issued/`（git 対象外）、既存ファイルは上書きしない。
   単体テスト 20 件、ローカル DB で 1200 件の発行（重複 0）を確認。PR でレビュー待ち。
+- 2026-11-29: PR #4 で main にマージ済み（squash）。
