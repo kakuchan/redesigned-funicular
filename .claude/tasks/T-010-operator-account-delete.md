@@ -27,3 +27,8 @@ branch: feature/T-010-operator-account-delete
   - 動きの違い: 持ち物・写真を調べる問い合わせが失敗したとき、以前は無視して退会を続けていたが、何も消さずに例外で止めるようにした（写真の取り残しを防ぐ）。写真の削除は cron と同じく 100 件ずつ。写真・タグの後片付けの失敗は戻り値で知らせ、スクリプトでは終了コード 1。
   - `docs/deploy.md` の「運営の作業」、`docs/PROGRESS.md` の 2・3 章を更新。
   - lint / typecheck / test（14 ファイル 97 件）/ build が通ることを確認。DB は変更なし。実際の Supabase に対するスクリプトの実行は未確認（ローカルの Supabase で `--yes` なし→ありの順に試すとよい）。
+- 2026-11-29: レビューの推奨を反映（developer）。
+  - 写真は `photo_path` ではなく、持ち主の会話 ID を集めてストレージの `<会話ID>/` を list（1000 件ずつ）して消す。メッセージに付く前の写真も消える。持ち物・会話も `.range()` で 1000 件ずつ取り切る。件数表示も list の結果から。
+  - `/account` は例外を受け止めて `{ error }` を返し、新しい `delete-account-form.tsx`（useActionState・2回押し）で表示。写真・タグの後片付けに失敗したら `console.error("account cleanup failed", { photosRemoved, tagsReset })`。
+  - スクリプトの出力・エラー文からメールアドレスを外した（ユーザー ID と件数だけ）。照会に失敗したら止める理由を D-013 に追記。
+  - lint / typecheck / test（14 ファイル 102 件）/ build を確認。

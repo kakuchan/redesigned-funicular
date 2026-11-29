@@ -15,7 +15,8 @@ export function parseDeleteAccountArgs(argv: readonly string[]): DeleteAccountOp
   let yes = false;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (!arg.startsWith("--")) throw new Error(`不明な引数です: ${arg}`);
+    // メールアドレスが入っているかもしれないので、引数そのものは出さない
+    if (!arg.startsWith("--")) throw new Error("不明な引数があります（--email の後に値を書いてください）");
     const [key, inline] = arg.slice(2).split("=", 2);
     if (key === "yes") {
       if (inline !== undefined) throw new Error("--yes には値を付けません");

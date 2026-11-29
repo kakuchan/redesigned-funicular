@@ -10,7 +10,8 @@
  *   SUPABASE_URL         Supabase の API URL（なければ NEXT_PUBLIC_SUPABASE_URL）
  *   SUPABASE_SECRET_KEY  Supabase の secret key（service_role）
  *
- * 出力には、指定したメールアドレスとユーザー ID、件数だけを出す（持ち物の名前ややり取りの本文は出さない）。
+ * 出力にはユーザー ID と件数だけを出す（メールアドレス・持ち物の名前・やり取りの本文は出さない）。
+ * 端末の履歴やログに残っても困らないようにするため。
  */
 import { createClient } from "@supabase/supabase-js";
 import { parseDeleteAccountArgs } from "../src/lib/account/args.ts";
@@ -39,13 +40,14 @@ async function main() {
 
   const userId = await findUserIdByEmail(supabase, options.email);
   if (!userId) {
-    throw new Error(`${options.email} のユーザーは見つかりませんでした（何も消していません）`);
+    throw new Error("指定したメールアドレスのユーザーは見つかりませんでした（何も消していません）");
   }
 
   const plan = await planAccountDeletion(supabase, userId);
-  console.log(`対象: ${options.email}（ユーザー ID: ${userId}）`);
+  console.log(`対象のユーザー ID: ${userId}`);
   console.log(`持ち物: ${plan.tagIds.length} 件（タグは未登録に戻します）`);
-  console.log(`写真: ${plan.photoPaths.length} 件`);
+  console.log(`やり取り: ${plan.conversationIds.length} 件`);
+  console.log(`写真: ${plan.photoPaths.length} 件（ストレージの会話ごとのフォルダにあるもの）`);
 
   if (!options.yes) {
     console.log("確認だけで止めました。消すときは --yes を付けて実行してください。");

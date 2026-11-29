@@ -6,23 +6,29 @@ import {
   planAccountDeletion,
 } from "./delete";
 
-type Result = { data?: unknown; error?: { message: string } | null };
+type Err = { message: string } | null;
 
 type FakeOptions = {
-  items?: Result;
-  messages?: Result;
-  tagsUpdate?: Result;
-  remove?: Result;
-  deleteUser?: Result;
-  listUsers?: (page: number, perPage: number) => Result;
+  items?: { tag_id: string }[];
+  conversations?: { id: string }[];
+  /** 会話 ID ごとのストレージのファイル名 */
+  files?: Record<string, string[]>;
+  itemsError?: Err;
+  conversationsError?: Err;
+  listError?: Err;
+  tagsUpdateError?: Err;
+  removeError?: Err;
+  deleteUserError?: Err;
+  listUsers?: (page: number, perPage: number) => { data?: unknown; error?: Err };
 };
 
-/** 呼ばれた順に記録する偽の Supabase クライアント */
+/** 呼ばれた順に記録する偽の Supabase クライアント（range・offset でページングする） */
 function fakeClient(options: FakeOptions = {}) {
   const calls: string[] = [];
 
   function builder(table: string) {
     const ops: string[] = [];
+    let range: [number, number] | null = null;
     const chain = {
       select(columns: string) {
         ops.push(`select(${columns})`);
@@ -37,25 +43,30 @@ function fakeClient(options: FakeOptions = {}) {
         return chain;
       },
       in(column: string, values: unknown[]) {
-        ops.push(`in(${column},${values.join("|")})`);
+        ops.push(`in(${column},${values.length})`);
         return chain;
       },
-      not(column: string, op: string, value: unknown) {
-        ops.push(`not(${column},${op},${value})`);
+      order(column: string) {
+        ops.push(`order(${column})`);
         return chain;
       },
-      then(resolve: (r: Result) => unknown, reject?: (e: unknown) => unknown) {
+      range(from: number, to: number) {
+        ops.push(`range(${from},${to})`);
+        range = [from, to];
+        return chain;
+      },
+      then(resolve: (r: unknown) => unknown, reject?: (e: unknown) => unknown) {
         calls.push(`${table}:${ops.join(".")}`);
-        const isUpdate = ops.some((o) => o.startsWith("update"));
-        const result =
-          table === "items"
-            ? options.items
-            : table === "messages"
-              ? options.messages
-              : isUpdate
-                ? options.tagsUpdate
-                : undefined;
-        return Promise.resolve({ data: null, error: null, ...result }).then(resolve, reject);
+        const page = <T,>(rows: T[] = []) => (range ? rows.slice(range[0], range[1] + 1) : rows);
+        let result: { data: unknown; error: Err };
+        if (table === "items") {
+          result = { data: page(options.items), error: options.itemsError ?? null };
+        } else if (table === "conversations") {
+          result = { data: page(options.conversations), error: options.conversationsError ?? null };
+        } else {
+          result = { data: null, error: options.tagsUpdateError ?? null };
+        }
+        return Promise.resolve(result).then(resolve, reject);
       },
     };
     return chain;
@@ -65,9 +76,18 @@ function fakeClient(options: FakeOptions = {}) {
     from: (table: string) => builder(table),
     storage: {
       from: (bucket: string) => ({
+        list: async (prefix: string, opts: { limit: number; offset: number }) => {
+          calls.push(`storage:${bucket}:list(${prefix},${opts.offset})`);
+          if (options.listError) return { data: null, error: options.listError };
+          const names = options.files?.[prefix] ?? [];
+          return {
+            data: names.slice(opts.offset, opts.offset + opts.limit).map((name) => ({ name })),
+            error: null,
+          };
+        },
         remove: async (paths: string[]) => {
-          calls.push(`storage:${bucket}:remove(${paths.join("|")})`);
-          return { data: [], error: null, ...options.remove };
+          calls.push(`storage:${bucket}:remove(${paths.length})`);
+          return { data: [], error: options.removeError ?? null };
         },
       }),
     },
@@ -75,15 +95,11 @@ function fakeClient(options: FakeOptions = {}) {
       admin: {
         deleteUser: async (id: string) => {
           calls.push(`auth:deleteUser(${id})`);
-          return { data: {}, error: null, ...options.deleteUser };
+          return { data: {}, error: options.deleteUserError ?? null };
         },
         listUsers: async ({ page, perPage }: { page: number; perPage: number }) => {
           calls.push(`auth:listUsers(${page})`);
-          return {
-            data: { users: [] },
-            error: null,
-            ...options.listUsers?.(page, perPage),
-          };
+          return { data: { users: [] }, error: null, ...options.listUsers?.(page, perPage) };
         },
       },
     },
@@ -91,92 +107,114 @@ function fakeClient(options: FakeOptions = {}) {
   return { client: client as unknown as AdminClient, calls };
 }
 
-const items = { data: [{ tag_id: "tag-1" }, { tag_id: "tag-2" }] };
-const messages = {
-  data: [
-    { photo_path: "conv-1/a.jpg" },
-    { photo_path: "conv-1/b.jpg" },
-    { photo_path: null },
-  ],
-};
+const items = [{ tag_id: "tag-1" }, { tag_id: "tag-2" }];
+const conversations = [{ id: "conv-1" }, { id: "conv-2" }];
+const files = { "conv-1": ["m1.jpg", "m2.jpg"], "conv-2": ["m3.jpg"] };
 
 describe("planAccountDeletion", () => {
-  it("持ち物のタグと写真の場所を集める（本人の分だけを条件にする）", async () => {
-    const { client, calls } = fakeClient({ items, messages });
+  it("持ち物のタグ・会話・会話のフォルダの写真を集める（本人の分だけを条件にする）", async () => {
+    const { client, calls } = fakeClient({ items, conversations, files });
     const plan = await planAccountDeletion(client, "user-1");
     expect(plan).toEqual({
       userId: "user-1",
       tagIds: ["tag-1", "tag-2"],
-      photoPaths: ["conv-1/a.jpg", "conv-1/b.jpg"],
+      conversationIds: ["conv-1", "conv-2"],
+      photoPaths: ["conv-1/m1.jpg", "conv-1/m2.jpg", "conv-2/m3.jpg"],
     });
     expect(calls).toEqual([
-      "items:select(tag_id).eq(owner_id,user-1)",
-      "messages:select(photo_path, conversations!inner(items!inner(owner_id))).eq(conversations.items.owner_id,user-1).not(photo_path,is,null)",
+      "items:select(tag_id).eq(owner_id,user-1).order(id).range(0,999)",
+      "conversations:select(id, items!inner(owner_id)).eq(items.owner_id,user-1).order(id).range(0,999)",
+      "storage:photos:list(conv-1,0)",
+      "storage:photos:list(conv-2,0)",
     ]);
   });
 
-  it("調べられないときは何も消さずに止まる", async () => {
-    const { client, calls } = fakeClient({ items, messages: { error: { message: "x" } } });
-    await expect(deleteAccountById(client, "user-1")).rejects.toThrow("写真を調べられませんでした");
-    expect(calls.some((c) => c.startsWith("storage") || c.startsWith("auth"))).toBe(false);
+  it("メッセージに付く前の写真（photo_path が null のもの）も、フォルダにあれば数える", async () => {
+    // DB のメッセージは見ず、ストレージのフォルダの中身だけで決める
+    const { client } = fakeClient({ items, conversations: [{ id: "conv-1" }], files: { "conv-1": ["orphan.jpg"] } });
+    expect((await planAccountDeletion(client, "user-1")).photoPaths).toEqual(["conv-1/orphan.jpg"]);
+  });
+
+  it("持ち物・会話・写真が 1000 件をこえても取り切る", async () => {
+    const manyItems = Array.from({ length: 2500 }, (_, i) => ({ tag_id: `tag-${i}` }));
+    const manyConvs = Array.from({ length: 1001 }, (_, i) => ({ id: `c${i}` }));
+    const manyFiles = { c0: Array.from({ length: 1500 }, (_, i) => `${i}.jpg`) };
+    const { client, calls } = fakeClient({
+      items: manyItems,
+      conversations: manyConvs,
+      files: manyFiles,
+    });
+    const plan = await planAccountDeletion(client, "user-1");
+    expect(plan.tagIds).toHaveLength(2500);
+    expect(plan.conversationIds).toHaveLength(1001);
+    expect(plan.photoPaths).toHaveLength(1500);
+    expect(calls.filter((c) => c.startsWith("items:"))).toHaveLength(3);
+    expect(calls).toContain("storage:photos:list(c0,1000)");
+  });
+
+  it.each([
+    [{ itemsError: { message: "x" } }, "持ち物を調べられませんでした"],
+    [{ conversationsError: { message: "x" } }, "やり取りを調べられませんでした"],
+    [{ listError: { message: "x" } }, "写真を調べられませんでした"],
+  ])("調べられないときは何も消さずに止まる %#", async (failure, message) => {
+    const { client, calls } = fakeClient({ items, conversations, files, ...failure });
+    await expect(deleteAccountById(client, "user-1")).rejects.toThrow(message);
+    expect(calls.some((c) => c.includes("remove") || c.startsWith("auth") || c.startsWith("tags"))).toBe(false);
   });
 });
 
 describe("deleteAccountById", () => {
   it("写真 → ユーザー → タグの順に消す", async () => {
-    const { client, calls } = fakeClient({ items, messages });
+    const { client, calls } = fakeClient({ items, conversations, files });
     const result = await deleteAccountById(client, "user-1");
     expect(result).toEqual({ photosRemoved: true, tagsReset: true });
-    expect(calls.slice(2)).toEqual([
-      "storage:photos:remove(conv-1/a.jpg|conv-1/b.jpg)",
+    expect(calls.slice(4)).toEqual([
+      "storage:photos:remove(3)",
       "auth:deleteUser(user-1)",
-      'tags:update({"status":"unregistered"}).in(id,tag-1|tag-2).eq(status,active)',
+      'tags:update({"status":"unregistered"}).in(id,2).eq(status,active)',
     ]);
   });
 
-  it("写真がないときはストレージを呼ばない", async () => {
-    const { client, calls } = fakeClient({ items, messages: { data: [] } });
+  it("写真がないときはストレージから消さない", async () => {
+    const { client, calls } = fakeClient({ items, conversations });
     await deleteAccountById(client, "user-1");
-    expect(calls.some((c) => c.startsWith("storage"))).toBe(false);
+    expect(calls.some((c) => c.includes("remove"))).toBe(false);
     expect(calls).toContain("auth:deleteUser(user-1)");
   });
 
   it("持ち物がないときはタグを更新しない", async () => {
-    const { client, calls } = fakeClient({ items: { data: [] }, messages: { data: [] } });
+    const { client, calls } = fakeClient();
     await deleteAccountById(client, "user-1");
     expect(calls.some((c) => c.startsWith("tags"))).toBe(false);
   });
 
   it("写真を多く持つときは 100 件ずつ消す", async () => {
-    const many = Array.from({ length: 250 }, (_, i) => ({ photo_path: `c/${i}.jpg` }));
-    const { client, calls } = fakeClient({ items, messages: { data: many } });
+    const many = { "conv-1": Array.from({ length: 250 }, (_, i) => `${i}.jpg`) };
+    const { client, calls } = fakeClient({ items, conversations, files: many });
     await deleteAccountById(client, "user-1");
-    expect(calls.filter((c) => c.startsWith("storage"))).toHaveLength(3);
+    expect(calls.filter((c) => c.includes("remove"))).toHaveLength(3);
   });
 
   it("ユーザーを消せないときは例外にして、タグは戻さない", async () => {
     const { client, calls } = fakeClient({
       items,
-      messages,
-      deleteUser: { error: { message: "x" } },
+      conversations,
+      files,
+      deleteUserError: { message: "x" },
     });
     await expect(deleteAccountById(client, "user-1")).rejects.toThrow("退会できませんでした");
     expect(calls.some((c) => c.startsWith("tags"))).toBe(false);
   });
 
   it("写真を消せなくてもユーザーは消し、結果で知らせる", async () => {
-    const { client, calls } = fakeClient({ items, messages, remove: { error: { message: "x" } } });
-    const result = await deleteAccountById(client, "user-1");
-    expect(result).toEqual({ photosRemoved: false, tagsReset: true });
+    const { client, calls } = fakeClient({ items, conversations, files, removeError: { message: "x" } });
+    expect(await deleteAccountById(client, "user-1")).toEqual({ photosRemoved: false, tagsReset: true });
     expect(calls).toContain("auth:deleteUser(user-1)");
   });
 
   it("タグを戻せないときは結果で知らせる", async () => {
-    const { client } = fakeClient({ items, messages, tagsUpdate: { error: { message: "x" } } });
-    expect(await deleteAccountById(client, "user-1")).toEqual({
-      photosRemoved: true,
-      tagsReset: false,
-    });
+    const { client } = fakeClient({ items, conversations, files, tagsUpdateError: { message: "x" } });
+    expect(await deleteAccountById(client, "user-1")).toEqual({ photosRemoved: true, tagsReset: false });
   });
 });
 
