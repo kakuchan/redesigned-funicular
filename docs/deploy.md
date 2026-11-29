@@ -77,8 +77,15 @@ npm run tags:issue -- --lot "〔学校・イベント名 2026春〕" --count 100
 
 `issued/` に `id,url,lot` の CSV ができます。NFC の書き込みと QR の印刷は [試験配布の手順](./pilot.md) を参照。
 
-## 運営の作業（Supabase の画面で行う）
+## 運営の作業（主に Supabase の画面で行う）
 
 - **通報**: `reports` テーブルで `status = 'new'` を確認し、対応したら `done` に。
 - **タグを止める**: `tags` の `status` を `suspended` に（拾った人には「今は使えません」）。
-- **問い合わせで退会を代行**: Authentication → Users から削除（持ち物・やり取りも消える。写真はストレージの `photos/<会話ID>/` を手で消す）。
+- **問い合わせで退会を代行**: Supabase の画面では消さず、運営の端末で本番の値を `.env.local` に入れてから次のコマンドを使う（本人の退会と同じく、写真 → ユーザー → タグを未登録に戻す、の順に処理。持ち物・やり取りも一緒に消える）。
+
+  ```bash
+  npm run account:delete -- --email 〔メールアドレス〕         # 持ち物・写真の件数を表示するだけ（消さない）
+  npm run account:delete -- --email 〔メールアドレス〕 --yes   # 実際に消す
+  ```
+
+  写真やタグの後片付けに失敗したときは、その旨（タグは ID）を表示して終了コード 1 で終わる。表示に従ってストレージの `photos` バケットや `tags` の `status` を確認する。
