@@ -1,7 +1,7 @@
 ---
 id: T-010
 title: 運営が退会を代行するスクリプト（写真も消す）
-status: review
+status: done
 milestone: M6
 depends: [T-008]
 parallel: yes

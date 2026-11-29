@@ -1,7 +1,7 @@
 ---
 id: T-009
 title: 通報の記録を自動削除の対象に入れる
-status: review
+status: done
 milestone: M5
 depends: [T-007]
 parallel: yes
