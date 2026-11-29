@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(20);
+select plan(22);
 
 insert into auth.users (id, email) values
   ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 'owner-e@example.test'),
@@ -79,6 +79,14 @@ select throws_ok(
 reset role;
 
 -- 自動削除
+-- 通報: 1年1日前のものは消え、新しいものは残る
+create temp table old_report as
+  select id from public.reports where reporter = 'owner' and conversation_id = (select id from conv);
+create temp table new_report as
+  select r.id from public.reports r join public.conversations c on c.id = r.conversation_id
+  where r.reporter = 'finder' and c.finder_token_hash = repeat('4', 64);
+update public.reports set created_at = now() - interval '1 year 1 day'
+  where id = (select id from old_report);
 update public.conversations set closed_at = now() - interval '91 days', status = 'closed'
   where id = (select id from conv);
 update public.messages set photo_path = (select id from conv)::text || '/' || id::text || '.jpg'
@@ -90,6 +98,8 @@ select is(
 );
 reset role;
 select is((select count(*)::int from public.conversations where id = (select id from conv)), 0, '90日を過ぎた会話は消える');
+select is((select count(*)::int from public.reports where id in (select id from old_report)), 0, '1年を過ぎた通報は消える');
+select is((select count(*)::int from public.reports where id in (select id from new_report)), 1, '新しい通報は残る');
 
 select * from finish();
 rollback;

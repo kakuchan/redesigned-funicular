@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth/user";
-import { ConfirmButton } from "../items/[id]/confirm-button";
-import { deleteAccount } from "./actions";
+import { DeleteAccountForm } from "./delete-account-form";
 
 export const metadata: Metadata = { title: "アカウント" };
 
@@ -31,7 +30,7 @@ async function Account() {
         <p>
           アカウントを消します。登録した持ち物と、届いたやり取りもすべて消え、元に戻せません。タグは未登録に戻ります。
         </p>
-        <ConfirmButton action={deleteAccount} label="退会する" confirmLabel="本当に退会する" />
+        <DeleteAccountForm />
       </section>
     </>
   );

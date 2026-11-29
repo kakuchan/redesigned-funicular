@@ -1,8 +1,9 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { PHOTO_BUCKET } from "./bucket";
 import { MAX_PHOTO_BYTES, isJpeg, stripJpegMetadata } from "./jpeg";
 
-export const PHOTO_BUCKET = "photos";
+export { PHOTO_BUCKET };
 
 /** フォームの写真を確かめる。なければ null、使えなければエラー文。 */
 export async function readPhoto(
