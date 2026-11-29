@@ -16,7 +16,8 @@
     "db:stop": "supabase stop",
     "test:db": "supabase test db",
     "db:types": "supabase gen types typescript --local > src/lib/supabase/database.types.ts",
-    "tags:issue": "node --env-file-if-exists=.env.local scripts/issue-tags.ts"
+    "tags:issue": "node --env-file-if-exists=.env.local scripts/issue-tags.ts",
+    "account:delete": "node --env-file-if-exists=.env.local scripts/delete-account.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

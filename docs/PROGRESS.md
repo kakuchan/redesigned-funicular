@@ -71,7 +71,7 @@
 - タグ ID の発行スクリプト（`npm run tags:issue`、CSV を出す）
 - 規約・ポリシーのページ（`/terms`、`/privacy`、たたき台）とトップページ
 - 本番の手順書（[docs/deploy.md](deploy.md)）と試験配布の手順書（[docs/pilot.md](pilot.md)、登録率などを測る SQL つき）
-- 通報・タグの停止・退会の代行は Supabase の画面で行う（専用の管理画面は作らない、D-012）
+- 通報・タグの停止は Supabase の画面で、退会の代行は `npm run account:delete` で行う（専用の管理画面は作らない、D-012）
 - 単体・DB・E2E のテスト、ローカルの Supabase、`.claude/` の進め方
 
 ---
@@ -88,7 +88,7 @@
 | 通報の記録の保存期間 | ポリシーの案は〔1年〕だが、自動削除は通報を対象にしていない（今は手で消す） | 期間を決める → 開発が自動削除に追加 | `supabase/migrations/20261127160000_safety.sql` の `purge_expired_data()` |
 | 本番でしか確かめられないこと | Resend からのメール到達、Vercel の Cron、`x-forwarded-for` による回数制限、実際のスマホと NFC タグでの読み取り | 開発（公開前の確認） | `docs/deploy.md` の 4.、D-012 の注意 |
 | かざされた回数の計測 | アクセスログ（Vercel Analytics など）の設定が未定 | 開発 | `docs/pilot.md` |
-| 運営が退会を代行するとき | 写真をストレージから手で消す必要がある | 運営 | `docs/deploy.md` の「運営の作業」 |
+| 運営が退会を代行するとき | 解決済み（T-010）: `npm run account:delete -- --email 〔メール〕 --yes` で写真・タグも本人の退会と同じに処理する | — | `docs/deploy.md` の「運営の作業」 |
 | 技術構成 | Next.js ＋ Supabase は「提案」のまま。Supabase 東京の料金も要確認 | 持ち主 | D-002 |
 
 ---
