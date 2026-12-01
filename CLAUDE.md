@@ -5,7 +5,7 @@
 
 - 仕様の正は Notion の設計書。リンクと設計判断（D-001〜）は [.claude/decisions.md](.claude/decisions.md)
 - 進め方（エージェント・コマンド・タスク）は `.claude/` を参照（下の「開発の進め方」）
-- 使い方・環境構築の詳細は [README.md](README.md)、本番手順は [docs/deploy.md](docs/deploy.md)、試験配布は [docs/pilot.md](docs/pilot.md)
+- 使い方・環境構築の詳細は [README.md](README.md)、本番手順は [docs/deploy.md](docs/deploy.md)、試験配布は [docs/pilot.md](docs/pilot.md)、知り合いに試してもらう試験版は [docs/preview.md](docs/preview.md)
 
 @AGENTS.md
 

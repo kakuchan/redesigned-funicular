@@ -354,3 +354,11 @@ select {
   gap: 1rem;
   align-items: center;
 }
+
+.test-banner {
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  text-align: center;
+  color: var(--accent-foreground);
+  background: var(--accent);
+}
